@@ -1,0 +1,48 @@
+{
+    "model_name": "Random Forest Regressor",
+    "validation_method": "Walk-forward validation",
+    "validation_days": 84,
+    "validation_folds": 3,
+    "mae": 11483.76,
+    "rmse": 20807.46,
+    "wape": 30.0,
+    "baseline_model": "Seasonal Naive (7-day)",
+    "baseline_mae": 16302.89,
+    "baseline_rmse": 24845.41,
+    "baseline_wape": 42.58,
+    "mae_improvement_percent": 29.56,
+    "target_prediction_interval_coverage": 0.9,
+    "calibration_empirical_coverage_percent": 91.67,
+    "calibration_sample_count": 84,
+    "empirical_uncertainty_margin": 24125.59,
+    "fold_results": [
+        {
+            "fold": 1,
+            "validation_start": "2011-09-17",
+            "validation_end": "2011-10-14",
+            "mae": 10736.92,
+            "rmse": 17571.61,
+            "wape": 30.17,
+            "baseline_mae": 16744.39
+        },
+        {
+            "fold": 2,
+            "validation_start": "2011-10-15",
+            "validation_end": "2011-11-11",
+            "mae": 9864.82,
+            "rmse": 12235.71,
+            "wape": 27.41,
+            "baseline_mae": 13498.98
+        },
+        {
+            "fold": 3,
+            "validation_start": "2011-11-12",
+            "validation_end": "2011-12-09",
+            "mae": 13849.56,
+            "rmse": 28989.25,
+            "wape": 32.0,
+            "baseline_mae": 18665.29
+        }
+    ],
+    "evaluation_note": "Calibration-sample coverage is measured on the same walk-forward errors used to estimate the uncertainty margin. It is not an independent test of future interval coverage."
+}
