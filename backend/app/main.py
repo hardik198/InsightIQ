@@ -1,3 +1,4 @@
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -32,6 +33,8 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:5173",
         "https://f7565608.insightiq-7r1.pages.dev",
+        "https://ca4cb50d.insightiq-7r1.pages.dev",
+        "https://insightiq-7r1.pages.dev",
     ],
     allow_credentials=True,
     allow_methods=["*"],
