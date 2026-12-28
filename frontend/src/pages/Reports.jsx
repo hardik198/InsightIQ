@@ -27,9 +27,6 @@ import Sidebar from "../components/Sidebar";
 import api from "../services/api";
 import "./Reports.css";
 
-/* Static conversion rate matching ModelEvaluation.jsx */
-const GBP_TO_INR = 118.8872;
-
 const REPORT_ENDPOINTS = {
   dashboard: "/dashboard/kpis",
   salesSummary: "/sales/summary",
@@ -107,28 +104,26 @@ const REPORT_GROUPS = [
 ];
 
 const formatNumber = (value, digits = 0) => {
-  if (value === null || value === undefined || value === "") return "—";
   const number = Number(value);
 
-  if (!Number.isFinite(number)) return String(value);
+  if (!Number.isFinite(number)) return "—";
 
-  return new Intl.NumberFormat("en-IN", {
+  return new Intl.NumberFormat("en-GB", {
     maximumFractionDigits: digits,
     minimumFractionDigits: digits,
   }).format(number);
 };
 
 const formatCurrency = (value) => {
-  if (value === null || value === undefined || value === "") return "—";
   const number = Number(value);
 
-  if (!Number.isFinite(number)) return String(value);
+  if (!Number.isFinite(number)) return "—";
 
-  return new Intl.NumberFormat("en-IN", {
+  return new Intl.NumberFormat("en-GB", {
     style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(number * GBP_TO_INR);
+    currency: "GBP",
+    maximumFractionDigits: 2,
+  }).format(number);
 };
 
 const formatDate = (value) => {
@@ -138,7 +133,7 @@ const formatDate = (value) => {
 
   if (Number.isNaN(date.getTime())) return String(value);
 
-  return date.toLocaleDateString("en-IN", {
+  return date.toLocaleDateString("en-GB", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -205,6 +200,7 @@ function Reports() {
     window.setTimeout(() => setToast(""), 3000);
   };
 
+  // Progressive API loading
   const fetchReports = useCallback(async (manual = false) => {
     if (manual) {
       setRefreshing(true);
@@ -215,36 +211,44 @@ function Reports() {
     setErrorMessage("");
 
     const entries = Object.entries(REPORT_ENDPOINTS);
+    let failedCount = 0;
 
-    const results = await Promise.allSettled(
-      entries.map(([, endpoint]) => api.get(endpoint))
+    await Promise.all(
+      entries.map(async ([key, endpoint]) => {
+        try {
+          const response = await api.get(endpoint);
+
+          // Display data immediately when this API succeeds.
+          setReports((previous) => ({
+            ...previous,
+            [key]: response.data,
+          }));
+
+          setStatuses((previous) => ({
+            ...previous,
+            [key]: "success",
+          }));
+        } catch (error) {
+          failedCount += 1;
+
+          console.error(
+            `Failed to load ${REPORT_LABELS[key]} (${endpoint}):`,
+            error.response?.data || error.message
+          );
+
+          setStatuses((previous) => ({
+            ...previous,
+            [key]: "error",
+          }));
+        }
+      })
     );
 
-    const nextReports = {};
-    const nextStatuses = {};
-
-    results.forEach((result, index) => {
-      const key = entries[index][0];
-
-      if (result.status === "fulfilled") {
-        nextReports[key] = result.value.data;
-        nextStatuses[key] = "success";
-      } else {
-        nextStatuses[key] = "error";
-      }
-    });
-
-    setReports(nextReports);
-    setStatuses(nextStatuses);
     setLastUpdated(new Date());
-
-    const failedCount = results.filter(
-      (result) => result.status === "rejected"
-    ).length;
 
     if (failedCount === entries.length) {
       setErrorMessage(
-        "Unable to connect to the reporting APIs. Check that the backend is running."
+        "Unable to connect to the reporting APIs. Check the backend and authentication."
       );
     } else if (failedCount > 0) {
       setErrorMessage(
@@ -325,9 +329,7 @@ function Reports() {
         {
           report: REPORT_LABELS[key],
           generated_at: new Date().toISOString(),
-          source_currency: "GBP",
-          display_currency: "INR",
-          exchange_rate_gbp_to_inr: GBP_TO_INR,
+          currency: "GBP",
           data,
         },
         null,
@@ -336,6 +338,7 @@ function Reports() {
       `${key}-report.json`,
       "application/json"
     );
+
     showToast(`Exported ${REPORT_LABELS[key]} (JSON)`);
   };
 
@@ -348,6 +351,7 @@ function Reports() {
       `${key}-report.csv`,
       "text/csv;charset=utf-8;"
     );
+
     showToast(`Exported ${REPORT_LABELS[key]} (CSV)`);
   };
 
@@ -376,9 +380,7 @@ function Reports() {
         {
           application: "InsightIQ",
           report_generated_at: new Date().toISOString(),
-          source_currency: "GBP",
-          display_currency: "INR",
-          exchange_rate_gbp_to_inr: GBP_TO_INR,
+          currency: "GBP",
           available_reports: availableReports,
           unavailable_reports: Object.keys(REPORT_ENDPOINTS).filter(
             (key) => !reports[key]
@@ -390,11 +392,13 @@ function Reports() {
       "InsightIQ-complete-report.json",
       "application/json"
     );
+
     showToast("Exported complete InsightIQ report bundle");
   };
 
   const handleSelectReport = (key) => {
     setSelectedReport(key);
+
     if (previewRef.current) {
       previewRef.current.scrollIntoView({
         behavior: "smooth",
@@ -404,40 +408,19 @@ function Reports() {
   };
 
   const renderValue = (key, value) => {
-    if (value === null || value === undefined || value === "") return "—";
+    if (value === null || value === undefined) return "—";
     if (typeof value === "boolean") return value ? "Yes" : "No";
     if (typeof value === "object") return JSON.stringify(value);
 
     const lowerKey = key.toLowerCase();
-
-    if (lowerKey.includes("currency")) {
-      return String(value);
-    }
-
-    /* Check percentages before currency so mae_improvement_percent stays % */
-    if (
-      lowerKey.includes("percent") ||
-      lowerKey.includes("rate") ||
-      lowerKey.includes("coverage") ||
-      lowerKey.includes("improvement") ||
-      lowerKey.includes("wape")
-    ) {
-      const numeric = Number(value);
-      return Number.isFinite(numeric)
-        ? `${formatNumber(numeric, 2)}%`
-        : String(value);
-    }
 
     if (
       lowerKey.includes("revenue") ||
       lowerKey.includes("value") ||
       lowerKey.includes("amount") ||
       lowerKey.includes("price") ||
-      lowerKey.includes("spend") ||
-      lowerKey.includes("monetary") ||
       lowerKey.includes("mae") ||
-      lowerKey.includes("rmse") ||
-      lowerKey.includes("uncertainty_margin")
+      lowerKey.includes("rmse")
     ) {
       return formatCurrency(value);
     }
@@ -451,6 +434,15 @@ function Reports() {
       return formatDate(value);
     }
 
+    if (
+      lowerKey.includes("rate") ||
+      lowerKey.includes("coverage") ||
+      lowerKey.includes("improvement") ||
+      lowerKey.includes("wape")
+    ) {
+      return `${formatNumber(value, 2)}%`;
+    }
+
     if (typeof value === "number") return formatNumber(value, 2);
 
     return String(value);
@@ -458,9 +450,11 @@ function Reports() {
 
   const selectedData = reports[selectedReport];
   const selectedRows = getRows(selectedReport);
+
   const selectedColumns = selectedRows.length
     ? Object.keys(selectedRows[0]).slice(0, 7)
     : [];
+
   const selectedAvailable = statuses[selectedReport] === "success";
 
   return (
@@ -478,7 +472,6 @@ function Reports() {
           </div>
         )}
 
-        {/* STICKY HEADER */}
         <header className="reports-header">
           <div className="reports-header-left">
             <button
@@ -530,7 +523,6 @@ function Reports() {
             </div>
           )}
 
-          {/* HERO BANNER */}
           <section className="reports-hero">
             <div className="reports-hero-copy">
               <span className="reports-hero-kicker">
@@ -546,8 +538,8 @@ function Reports() {
 
               <p>
                 Access unified snapshots across sales, customers, and ML
-                forecasting endpoints. Preview live records in INR or download
-                clean CSV and JSON bundles.
+                forecasting endpoints. Preview live records or download clean
+                CSV and JSON bundles.
               </p>
 
               <div className="reports-hero-pills">
@@ -557,6 +549,7 @@ function Reports() {
                     ? "Checking sources..."
                     : `${availableCount} / ${totalCount} Sources Live`}
                 </span>
+
                 <span>
                   <Clock3 size={14} />
                   Auto-sync every 60s
@@ -571,12 +564,12 @@ function Reports() {
             </div>
           </section>
 
-          {/* SUMMARY CARDS */}
           <section className="reports-summary-grid">
             <div className="reports-summary-card accent-purple">
               <div className="reports-summary-icon purple">
                 <FileText size={20} />
               </div>
+
               <div>
                 <span className="reports-summary-label">Report Sources</span>
                 <strong>{totalCount}</strong>
@@ -588,6 +581,7 @@ function Reports() {
               <div className="reports-summary-icon green">
                 <CheckCircle2 size={20} />
               </div>
+
               <div>
                 <span className="reports-summary-label">
                   Available Sources
@@ -601,6 +595,7 @@ function Reports() {
               <div className="reports-summary-icon blue">
                 <BarChart3 size={20} />
               </div>
+
               <div>
                 <span className="reports-summary-label">
                   Report Categories
@@ -614,11 +609,12 @@ function Reports() {
               <div className="reports-summary-icon orange">
                 <Clock3 size={20} />
               </div>
+
               <div>
                 <span className="reports-summary-label">Last Updated</span>
                 <strong className="reports-updated-value">
                   {lastUpdated
-                    ? lastUpdated.toLocaleTimeString("en-IN", {
+                    ? lastUpdated.toLocaleTimeString("en-GB", {
                         hour: "2-digit",
                         minute: "2-digit",
                       })
@@ -629,7 +625,6 @@ function Reports() {
             </div>
           </section>
 
-          {/* REPORT LIBRARY */}
           <section className="reports-workspace">
             <div className="reports-section-heading">
               <div>
@@ -649,7 +644,6 @@ function Reports() {
               </div>
             </div>
 
-            {/* CATEGORY FILTER PILLS */}
             <div className="reports-category-bar">
               <button
                 type="button"
@@ -658,6 +652,7 @@ function Reports() {
               >
                 All Categories ({totalCount})
               </button>
+
               {REPORT_GROUPS.map((group) => (
                 <button
                   type="button"
@@ -680,6 +675,7 @@ function Reports() {
                       <div className={`reports-group-icon ${group.accent}`}>
                         <GroupIcon size={19} />
                       </div>
+
                       <div>
                         <h3>{group.title}</h3>
                         <p>{group.description}</p>
@@ -753,12 +749,12 @@ function Reports() {
             )}
           </section>
 
-          {/* REPORT PREVIEW */}
           <section className="reports-preview-section" ref={previewRef}>
             <div className="reports-preview-header">
               <div>
                 <div className="reports-preview-eyebrow">REPORT PREVIEW</div>
                 <h2>{REPORT_LABELS[selectedReport]}</h2>
+
                 <p>
                   Live data returned by{" "}
                   <code>{REPORT_ENDPOINTS[selectedReport]}</code>
@@ -775,6 +771,7 @@ function Reports() {
                     <Table2 size={14} />
                     Table
                   </button>
+
                   <button
                     type="button"
                     className={previewMode === "json" ? "active" : ""}
@@ -841,7 +838,9 @@ function Reports() {
                       <thead>
                         <tr>
                           {selectedColumns.map((column) => (
-                            <th key={column}>{column.replaceAll("_", " ")}</th>
+                            <th key={column}>
+                              {column.replaceAll("_", " ")}
+                            </th>
                           ))}
                         </tr>
                       </thead>
@@ -870,7 +869,9 @@ function Reports() {
                   <div className="reports-unavailable">
                     <AlertCircle size={22} />
                     <h3>No preview records</h3>
-                    <p>The API returned no tabular records for this report.</p>
+                    <p>
+                      The API returned no tabular records for this report.
+                    </p>
                   </div>
                 )}
 
@@ -879,6 +880,7 @@ function Reports() {
                 ).length > 0 && (
                   <div className="reports-raw-details">
                     <h3>Report Summary Fields</h3>
+
                     <div className="reports-detail-grid">
                       {Object.entries(selectedData || {})
                         .filter(
@@ -901,9 +903,10 @@ function Reports() {
 
           <footer className="reports-footer">
             <span>© 2026 InsightIQ Reporting Workspace</span>
+
             <span>
               <CalendarDays size={14} />
-              Display: INR (₹) · Converted from GBP (£) @ {GBP_TO_INR.toFixed(2)}
+              Data currency: GBP
             </span>
           </footer>
         </div>

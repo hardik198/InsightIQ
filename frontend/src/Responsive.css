@@ -1,0 +1,102 @@
+/* InsightIQ shared responsive layer. Keeps existing desktop styling intact. */
+html { -webkit-text-size-adjust: 100%; }
+body { min-width: 320px; overflow-x: hidden; }
+#root { width: 100%; min-width: 320px; }
+img, svg, canvas { max-width: 100%; }
+button, input, select, textarea { max-width: 100%; }
+
+/* All app workspaces must be allowed to shrink beside the shared sidebar. */
+.reports-main, .sales-main, .customer-main, .data-main,
+.evaluation-layout, .predictive-layout, .settings-main,
+.customer-analytics-layout, .main-content {
+  min-width: 0;
+}
+
+@media (max-width: 850px) {
+  .reports-layout, .customer-analytics-layout, .evaluation-layout,
+  .predictive-layout, .settings-layout { width: 100%; }
+  .reports-main, .sales-main, .customer-main, .data-main,
+  .settings-main, .main-content { width: 100%; max-width: 100%; }
+  .reports-header, .sales-header, .predictive-header,
+  .evaluation-header, .settings-header {
+    flex-wrap: wrap; align-items: flex-start;
+  }
+  .reports-header-actions, .evaluation-header-actions {
+    flex-wrap: wrap; width: 100%;
+  }
+  .reports-content, .sales-content, .customer-content,
+  .data-content, .evaluation-content, .settings-content {
+    width: 100%; max-width: 100%;
+    padding-left: clamp(14px, 3vw, 24px);
+    padding-right: clamp(14px, 3vw, 24px);
+  }
+  .reports-summary-grid, .sales-kpi-grid, .ca-kpi-grid,
+  .data-kpi-grid, .evaluation-metric-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .reports-library-grid, .advanced-sales-grid, .sales-analysis-grid,
+  .ci-chart-layout, .ci-grid-two, .ci-predict-layout,
+  .evaluation-diagnostics-grid, .evaluation-report-grid,
+  .evaluation-comparison-grid, .settings-tech-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reports-preview-header, .reports-section-heading,
+  .data-table-header, .table-header {
+    flex-wrap: wrap; align-items: flex-start;
+  }
+  .reports-preview-actions { flex-wrap: wrap; }
+  .reports-table-wrapper, .data-table-wrapper, .evaluation-table-wrapper,
+  .table-responsive { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { min-width: 560px; }
+  .reports-hero, .data-hero, .hero-section { gap: 18px; }
+}
+
+@media (max-width: 600px) {
+  .reports-header, .sales-header, .predictive-header,
+  .evaluation-header, .settings-header {
+    min-height: auto; padding: 14px 15px; gap: 12px;
+  }
+  .reports-header h1, .sales-header h1, .predictive-header h1,
+  .evaluation-header h1, .settings-header h1 { font-size: clamp(20px, 6vw, 27px); }
+  .reports-header p, .sales-header p, .predictive-header p,
+  .evaluation-header p { font-size: 12px; }
+  .reports-content, .sales-content, .customer-content,
+  .data-content, .evaluation-content, .settings-content {
+    padding: 16px 12px 24px;
+  }
+  .reports-summary-grid, .sales-kpi-grid, .ca-kpi-grid,
+  .data-kpi-grid, .evaluation-metric-grid,
+  .ci-kpi-grid, .ci-kpi-grid-three, .ci-rfm-grid,
+  .ci-group-grid, .ci-centers-grid, .ci-suggestion-grid,
+  .data-category-grid, .settings-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .reports-hero, .data-hero, .hero-section {
+    flex-direction: column; align-items: flex-start;
+    padding: 20px 16px;
+  }
+  .reports-hero-art { display: none; }
+  .reports-category-bar { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 8px; }
+  .reports-category-bar button { flex: 0 0 auto; }
+  .reports-search { width: 100%; max-width: none; }
+  .reports-search input { width: 100%; min-width: 0; }
+  .reports-preview-header { display: flex; flex-direction: column; gap: 14px; }
+  .reports-preview-actions { width: 100%; gap: 8px; }
+  .reports-preview-actions > * { flex: 1 1 auto; }
+  .reports-json-viewer { max-width: 100%; overflow-x: auto; font-size: 11px; }
+  .reports-detail-grid { grid-template-columns: minmax(0, 1fr); }
+  .reports-table-wrapper, .sales-table-wrapper, .data-table-wrapper,
+  .evaluation-table-wrapper { overflow-x: auto; }
+  table { min-width: 520px; }
+  .reports-toast { left: 12px; right: 12px; bottom: 12px; justify-content: center; }
+  .reports-button, button { min-height: 38px; }
+  .login-page { padding: 18px 12px; }
+  .settings-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 380px) {
+  .reports-header-actions, .reports-preview-actions { flex-direction: column; align-items: stretch; }
+  .reports-header-actions button, .reports-preview-actions button { width: 100%; }
+  .reports-mode-toggle { width: 100%; }
+  .reports-mode-toggle button { flex: 1; }
+}

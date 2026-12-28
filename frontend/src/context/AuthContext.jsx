@@ -1,4 +1,4 @@
-﻿import {
+import {
   createContext,
   useContext,
   useEffect,
@@ -25,10 +25,27 @@ export function AuthProvider({ children }) {
       .then((response) => {
         setUser(response.data);
       })
-      .catch(() => {
-        localStorage.removeItem("access_token");
-        localStorage.removeItem("user");
-        setUser(null);
+      .catch((error) => {
+        const status = error.response?.status;
+
+        // Clear credentials only when the server explicitly rejects the token.
+        // A temporary 5xx/502 or network outage must not destroy the session.
+        if (status === 401 || status === 403) {
+          localStorage.removeItem("access_token");
+          localStorage.removeItem("user");
+          setUser(null);
+          return;
+        }
+
+        // Keep the cached user during a temporary API outage so the app does
+        // not incorrectly redirect the user to login.
+        try {
+          const cachedUser = JSON.parse(localStorage.getItem("user") || "null");
+          setUser(cachedUser);
+        } catch {
+          setUser(null);
+        }
+        console.error("Unable to verify the current session:", error);
       })
       .finally(() => {
         setLoading(false);

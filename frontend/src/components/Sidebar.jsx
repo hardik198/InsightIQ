@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
@@ -13,167 +13,72 @@ import {
   Settings,
   ChartNoAxesCombined,
   LogOut,
-  ChevronLeft,
-  ChevronRight,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
-  Sun,
-  Moon,
   X,
 } from "lucide-react";
 
 import "./Sidebar.css";
 
-const NAV_GROUPS = [
+const MENU_ITEMS = [
   {
-    label: "ANALYTICS",
-    items: [
-      {
-        name: "Overview",
-        path: "/",
-        icon: LayoutDashboard,
-        end: true,
-      },
-      {
-        name: "Sales Analytics",
-        path: "/sales",
-        icon: ChartColumnIncreasing,
-      },
-      {
-        name: "Customer Intelligence",
-        path: "/customers",
-        icon: Users,
-      },
-    ],
+    name: "Overview",
+    path: "/",
+    icon: LayoutDashboard,
+    end: true,
   },
   {
-    label: "AI & MODELS",
-    items: [
-      {
-        name: "Predictive Analytics",
-        path: "/predictive",
-        icon: BrainCircuit,
-      },
-      {
-        name: "Model Evaluation",
-        path: "/model-evaluation",
-        icon: ChartNoAxesCombined,
-      },
-    ],
+    name: "Sales Analytics",
+    path: "/sales",
+    icon: ChartColumnIncreasing,
   },
   {
-    label: "OPERATIONS",
-    items: [
-      {
-        name: "Data Management",
-        path: "/data",
-        icon: Database,
-      },
-      {
-        name: "Reports",
-        path: "/reports",
-        icon: FileText,
-      },
-    ],
+    name: "Customer Intelligence",
+    path: "/customers",
+    icon: Users,
+  },
+  {
+    name: "Predictive Analytics",
+    path: "/predictive",
+    icon: BrainCircuit,
+  },
+  {
+    name: "Model Evaluation",
+    path: "/model-evaluation",
+    icon: ChartNoAxesCombined,
+  },
+  {
+    name: "Data Management",
+    path: "/data",
+    icon: Database,
+  },
+  {
+    name: "Reports",
+    path: "/reports",
+    icon: FileText,
   },
 ];
-
-const getActiveTheme = () => {
-  const attr = document.documentElement.getAttribute("data-theme");
-  if (attr === "dark" || attr === "light") return attr;
-  const saved = localStorage.getItem("insightiq_theme");
-  if (saved === "dark") return "dark";
-  if (saved === "system") {
-    return window.matchMedia("(prefers-color-scheme: dark)").matches
-      ? "dark"
-      : "light";
-  }
-  return "light";
-};
 
 function Sidebar({ mobileMenuOpen = false, onNavigate }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const searchInputRef = useRef(null);
 
   const [collapsed, setCollapsed] = useState(() => {
     return localStorage.getItem("insightiq_sidebar_collapsed") === "true";
   });
   const [searchQuery, setSearchQuery] = useState("");
   const [showLogoutModal, setShowLogoutModal] = useState(false);
-  const [isDark, setIsDark] = useState(() => getActiveTheme() === "dark");
 
   useEffect(() => {
     localStorage.setItem("insightiq_sidebar_collapsed", String(collapsed));
   }, [collapsed]);
 
-  /* Sync theme toggle when changed from Settings page */
-  useEffect(() => {
-    const observer = new MutationObserver(() => {
-      setIsDark(getActiveTheme() === "dark");
-    });
-
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-theme"],
-    });
-
-    return () => observer.disconnect();
-  }, []);
-
-  /* Ctrl+K / Cmd+K quick search & Escape handler */
-  useEffect(() => {
-    const handleKeyDown = (event) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        if (collapsed) {
-          setCollapsed(false);
-          window.setTimeout(() => searchInputRef.current?.focus(), 60);
-        } else {
-          searchInputRef.current?.focus();
-        }
-      } else if (event.key === "Escape") {
-        if (showLogoutModal) {
-          setShowLogoutModal(false);
-        } else if (searchQuery) {
-          setSearchQuery("");
-          searchInputRef.current?.blur();
-        }
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [collapsed, searchQuery, showLogoutModal]);
-
-  const applyThemeMode = (mode) => {
-    document.documentElement.setAttribute("data-theme", mode);
-    localStorage.setItem("insightiq_theme", mode);
-
-    try {
-      const savedSettings = JSON.parse(
-        localStorage.getItem("insightiq_settings") || "{}"
-      );
-      localStorage.setItem(
-        "insightiq_settings",
-        JSON.stringify({ ...savedSettings, theme: mode })
-      );
-    } catch {
-      /* ignore parse error */
-    }
-
-    setIsDark(mode === "dark");
-  };
-
-  const filteredGroups = useMemo(() => {
-    if (collapsed) return NAV_GROUPS;
+  const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return NAV_GROUPS;
-
-    return NAV_GROUPS.map((group) => ({
-      ...group,
-      items: group.items.filter((item) => item.name.toLowerCase().includes(q)),
-    })).filter((group) => group.items.length > 0);
-  }, [searchQuery, collapsed]);
+    if (!q) return MENU_ITEMS;
+    return MENU_ITEMS.filter((item) => item.name.toLowerCase().includes(q));
+  }, [searchQuery]);
 
   const initials = (user?.full_name || "Admin")
     .split(" ")
@@ -190,6 +95,7 @@ function Sidebar({ mobileMenuOpen = false, onNavigate }) {
 
   return (
     <>
+      {/* Mobile Backdrop */}
       {mobileMenuOpen && (
         <div
           className="sidebar-backdrop"
@@ -204,29 +110,34 @@ function Sidebar({ mobileMenuOpen = false, onNavigate }) {
         }`}
         aria-label="Primary navigation"
       >
-        {/* FLOATING EDGE COLLAPSE BUTTON */}
-        <button
-          type="button"
-          className="sidebar-edge-toggle"
-          onClick={() => setCollapsed((prev) => !prev)}
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-        >
-          {collapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
-        </button>
-
-        {/* CLEAN BRAND HEADER */}
+        {/* BRAND + COLLAPSE TOGGLE */}
         <div className="sidebar-brand">
-          <div className="brand-logo" data-tooltip={collapsed ? "InsightIQ" : undefined}>
-            <Activity size={21} strokeWidth={2.3} />
+          <div className="brand-left">
+            <div className="brand-logo" title="InsightIQ">
+              <Activity size={21} />
+            </div>
+
+            {!collapsed && (
+              <div className="brand-text">
+                <h2>InsightIQ</h2>
+                <span>INTELLIGENCE PLATFORM</span>
+              </div>
+            )}
           </div>
 
-          {!collapsed && (
-            <div className="brand-text">
-              <h2>InsightIQ</h2>
-              <span>INTELLIGENCE PLATFORM</span>
-            </div>
-          )}
+          <button
+            type="button"
+            className="sidebar-collapse-btn"
+            onClick={() => setCollapsed((prev) => !prev)}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {collapsed ? (
+              <PanelLeftOpen size={17} />
+            ) : (
+              <PanelLeftClose size={17} />
+            )}
+          </button>
 
           {mobileMenuOpen && (
             <button
@@ -235,146 +146,88 @@ function Sidebar({ mobileMenuOpen = false, onNavigate }) {
               onClick={onNavigate}
               aria-label="Close navigation"
             >
-              <X size={16} />
+              <X size={18} />
             </button>
           )}
         </div>
 
-        {/* SLEEK QUICK SEARCH (CTRL+K) */}
+        {/* QUICK SEARCH */}
         {!collapsed && (
-          <div className="sidebar-search-wrap">
-            <div className="sidebar-search">
-              <Search size={14} />
-              <input
-                ref={searchInputRef}
-                type="text"
-                placeholder="Quick jump..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                aria-label="Search pages"
-              />
-              {searchQuery ? (
-                <button
-                  type="button"
-                  className="sidebar-search-clear"
-                  onClick={() => setSearchQuery("")}
-                  aria-label="Clear search"
-                >
-                  <X size={13} />
-                </button>
-              ) : (
-                <kbd className="sidebar-kbd">Ctrl K</kbd>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* GROUPED NAVIGATION */}
-        <nav className="sidebar-nav">
-          {filteredGroups.length > 0 ? (
-            filteredGroups.map((group) => (
-              <div className="sidebar-group" key={group.label}>
-                {!collapsed && <p className="sidebar-label">{group.label}</p>}
-
-                {group.items.map((item) => {
-                  const Icon = item.icon;
-
-                  return (
-                    <NavLink
-                      key={item.path}
-                      to={item.path}
-                      end={item.end}
-                      onClick={onNavigate}
-                      data-tooltip={collapsed ? item.name : undefined}
-                      aria-label={item.name}
-                      className={({ isActive }) =>
-                        isActive ? "menu-item active" : "menu-item"
-                      }
-                    >
-                      <Icon size={18} strokeWidth={2} className="menu-icon" />
-                      {!collapsed && (
-                        <span className="menu-text">{item.name}</span>
-                      )}
-                    </NavLink>
-                  );
-                })}
-              </div>
-            ))
-          ) : (
-            <div className="sidebar-no-results">No matching pages</div>
-          )}
-        </nav>
-
-        {/* BOTTOM DOCK */}
-        <div className="sidebar-bottom">
-          {/* UTILITY ROW: SETTINGS + SEGMENTED THEME SWITCH */}
-          <div className="sidebar-utility-row">
-            <NavLink
-              to="/settings"
-              onClick={onNavigate}
-              data-tooltip={collapsed ? "Settings" : undefined}
-              aria-label="Settings"
-              className={({ isActive }) =>
-                isActive
-                  ? "menu-item settings-link active"
-                  : "menu-item settings-link"
-              }
-            >
-              <Settings size={18} strokeWidth={2} className="menu-icon" />
-              {!collapsed && <span className="menu-text">Settings</span>}
-            </NavLink>
-
-            {!collapsed ? (
-              <div
-                className={`theme-segmented ${isDark ? "is-dark" : "is-light"}`}
-                role="group"
-                aria-label="Theme mode"
-              >
-                <span className="theme-thumb" aria-hidden="true" />
-                <button
-                  type="button"
-                  className={`theme-seg-btn ${!isDark ? "active" : ""}`}
-                  onClick={() => applyThemeMode("light")}
-                  title="Light Mode"
-                  aria-label="Switch to Light Mode"
-                  aria-pressed={!isDark}
-                >
-                  <Sun size={14} strokeWidth={2.2} />
-                </button>
-                <button
-                  type="button"
-                  className={`theme-seg-btn ${isDark ? "active" : ""}`}
-                  onClick={() => applyThemeMode("dark")}
-                  title="Dark Mode"
-                  aria-label="Switch to Dark Mode"
-                  aria-pressed={isDark}
-                >
-                  <Moon size={14} strokeWidth={2.2} />
-                </button>
-              </div>
-            ) : (
+          <div className="sidebar-search">
+            <Search size={15} />
+            <input
+              type="text"
+              placeholder="Jump to page..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              aria-label="Search navigation pages"
+            />
+            {searchQuery && (
               <button
                 type="button"
-                className={`theme-collapsed-btn ${isDark ? "is-dark" : "is-light"}`}
-                onClick={() => applyThemeMode(isDark ? "light" : "dark")}
-                data-tooltip={isDark ? "Light Mode" : "Dark Mode"}
-                aria-label={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
+                className="sidebar-search-clear"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear search"
               >
-                {isDark ? <Sun size={17} /> : <Moon size={17} />}
+                <X size={13} />
               </button>
             )}
           </div>
+        )}
 
-          {/* USER PROFILE CARD WITH COMPACT LOGOUT ICON */}
-          <div className="sidebar-profile-card">
-            <div
-              className="user-avatar-wrap"
-              data-tooltip={
-                collapsed ? user?.full_name || "InsightIQ Admin" : undefined
-              }
-            >
+        {/* NAVIGATION */}
+        <nav className="sidebar-section">
+          {!collapsed && <p className="sidebar-label">WORKSPACE</p>}
+
+          {filteredItems.length > 0 ? (
+            filteredItems.map((item) => {
+              const Icon = item.icon;
+
+              return (
+                <NavLink
+                  key={item.path}
+                  to={item.path}
+                  end={item.end}
+                  onClick={onNavigate}
+                  title={collapsed ? item.name : undefined}
+                  className={({ isActive }) =>
+                    isActive ? "menu-item active" : "menu-item"
+                  }
+                >
+                  <Icon size={19} className="menu-icon" />
+                  {!collapsed && <span className="menu-text">{item.name}</span>}
+                </NavLink>
+              );
+            })
+          ) : (
+            !collapsed && (
+              <div className="sidebar-no-results">No matching pages</div>
+            )
+          )}
+        </nav>
+
+        {/* BOTTOM SECTION */}
+        <div className="sidebar-bottom">
+          <NavLink
+            to="/settings"
+            onClick={onNavigate}
+            title={collapsed ? "Settings" : undefined}
+            className={({ isActive }) =>
+              isActive ? "menu-item active" : "menu-item"
+            }
+          >
+            <Settings size={19} className="menu-icon" />
+            {!collapsed && <span className="menu-text">Settings</span>}
+          </NavLink>
+
+          {/* USER PROFILE */}
+          <div
+            className="sidebar-user"
+            title={collapsed ? user?.full_name || "Admin" : undefined}
+          >
+            <div className="user-avatar-wrap">
               <div className="user-avatar">{initials || "A"}</div>
-              <span className="user-status-dot" />
+              <span className="user-status-dot" title="Online" />
             </div>
 
             {!collapsed && (
@@ -383,22 +236,22 @@ function Sidebar({ mobileMenuOpen = false, onNavigate }) {
                 <span>{user?.role || "Business Analyst"}</span>
               </div>
             )}
-
-            <button
-              type="button"
-              className="sidebar-logout-icon"
-              onClick={() => setShowLogoutModal(true)}
-              data-tooltip={collapsed ? "Sign out" : undefined}
-              title={!collapsed ? "Sign out" : undefined}
-              aria-label="Sign out"
-            >
-              <LogOut size={16} strokeWidth={2.2} />
-            </button>
           </div>
+
+          {/* LOGOUT */}
+          <button
+            type="button"
+            className="sidebar-logout"
+            onClick={() => setShowLogoutModal(true)}
+            title={collapsed ? "Logout" : undefined}
+          >
+            <LogOut size={18} />
+            {!collapsed && <span>Logout</span>}
+          </button>
         </div>
       </aside>
 
-      {/* LOGOUT CONFIRMATION MODAL */}
+      {/* CUSTOM LOGOUT MODAL */}
       {showLogoutModal && (
         <div
           className="sidebar-modal-overlay"
