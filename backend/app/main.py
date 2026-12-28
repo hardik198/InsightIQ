@@ -11,6 +11,7 @@ from app.api.upload import router as upload_router
 
 from app.routers.auth import router as auth_router
 
+
 # =====================================
 # FASTAPI APPLICATION
 # =====================================
@@ -28,7 +29,10 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=[
+        "http://localhost:5173",
+        "https://YOUR-INSIGHTIQ.pages.dev"
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -41,7 +45,6 @@ app.add_middleware(
 
 @app.get("/")
 def home():
-
     return {
         "message": "Welcome to InsightIQ",
         "status": "Application Running Successfully"
@@ -54,7 +57,6 @@ def home():
 
 @app.get("/health")
 def health_check():
-
     return {
         "status": "healthy",
         "project": "InsightIQ"
@@ -66,17 +68,10 @@ def health_check():
 # =====================================
 
 app.include_router(dashboard_router)
-
 app.include_router(customers_router)
-
 app.include_router(forecast_router)
-
 app.include_router(upload_router)
-
 app.include_router(sales_router)
-
 app.include_router(anomaly_router)
-
 app.include_router(customer_analytics_router)
-
 app.include_router(auth_router)
